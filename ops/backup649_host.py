@@ -30,10 +30,10 @@ def stage(generation):
  assert sql(DB,'SELECT count(*) FROM pg_foreign_server')=='0','SCHEMA_HAS_EXTERNAL_CONNECTIONS'
  # Derived historical price-quality issues reference all remote price history.
  # Preserve these on original EBS/recovery snapshots, not in a daily operational copy.
- roots="n.nspname IN ('application','ai','control649','finance_review665','finance_mapping667','finance_mapping_ops668') AND c.relkind='r' AND c.relname NOT IN ('admin_session','price_bar_quality_issue')"
+ roots="n.nspname IN ('application','ai','control','finance_review665','finance_mapping667','finance_mapping_ops668') AND c.relkind='r' AND c.relname NOT IN ('admin_session','price_bar_quality_issue')"
  query="WITH RECURSIVE chosen(oid) AS (SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE "+roots+" UNION SELECT f.confrelid FROM pg_constraint f JOIN chosen s ON s.oid=f.conrelid WHERE f.contype='f') SELECT json_agg(json_build_object('schema',n.nspname,'table',c.relname,'bytes',pg_total_relation_size(c.oid)) ORDER BY n.nspname,c.relname) FROM chosen s JOIN pg_class c ON c.oid=s.oid JOIN pg_namespace n ON n.oid=c.relnamespace"
  tables=json.loads(sql(DB,query));total=sum(t['bytes'] for t in tables)
- assert not any(t['table']=='price_bar' and t['schema']!='control649' for t in tables),'HISTORY_NOT_OPERATIONAL_BACKUP'
+ assert not any(t['table']=='price_bar' and t['schema']!='control' for t in tables),'HISTORY_NOT_OPERATIONAL_BACKUP'
  assert total<1024**3 and shutil.disk_usage(work).free>total*3+2*1024**3,'BACKUP_DISK_LIMIT'
  target='launch649_restore_'+generation.lower().replace('-','_')
  assert sql('postgres',"SELECT count(*) FROM pg_database WHERE datname='"+target+"'")=='0','RESTORE_TARGET_EXISTS'
@@ -62,7 +62,7 @@ def stage(generation):
    restored=json.loads(sql(target,row.pop('query')))
    assert restored==row['source'],'RESTORE_ROW_HASH_MISMATCH'
    row['matches']=True
-  assert sql(target,"SELECT count(*) FROM pg_constraint WHERE NOT convalidated AND connamespace IN ('application'::regnamespace,'ai'::regnamespace,'control649'::regnamespace)")=='0','UNVALIDATED_OPERATIONAL_CONSTRAINT'
+  assert sql(target,"SELECT count(*) FROM pg_constraint WHERE NOT convalidated AND connamespace IN ('application'::regnamespace,'ai'::regnamespace,'control'::regnamespace)")=='0','UNVALIDATED_OPERATIONAL_CONSTRAINT'
  finally:
   if keeper.poll() is None:
    keeper.stdin.close();keeper.wait(timeout=10)

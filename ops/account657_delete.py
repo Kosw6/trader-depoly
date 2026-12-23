@@ -3,7 +3,7 @@ from pathlib import Path
 root=Path('/opt/trader-runtime/account657');before=json.loads((root/'prepared.json').read_text())
 assert not (root/'database-complete.json').exists(),'ALREADY_COMPLETED'
 targets=before['targets'];assert len(targets)==38 and 'application.users' in targets
-allowed_schemas={'application','ai','control649'}
+allowed_schemas={'application','ai','control'}
 assert all(t.split('.')[0] in allowed_schemas and all(c.isalnum() or c in '._' for c in t) for t in targets)
 checks=''
 for t,n in before['before'].items():checks+=f"IF (SELECT count(*) FROM {t}) <> {n} THEN RAISE EXCEPTION 'TARGET_DRIFT'; END IF;\n"

@@ -6,7 +6,7 @@ services:
     image: ${SHARED_WORKER_IMAGE:?set a verified worker image}
     user: "10001:10001"
     env_file: [shared.env]
-    command: [python, -m, workers.kafka_pipeline_consumer]
+    command: [python, -m, messaging.kafka.kafka_pipeline_consumer]
     init: true
     restart: "no"
     network_mode: host

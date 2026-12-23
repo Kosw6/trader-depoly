@@ -48,7 +48,7 @@ def stop(config):
  return {'role':config['role'],'graceful':True,'containers':rows,'forcedKillIssued':False}
 def audit(config):
  if config['role']!='database':return {'containers':[{'name':n,'running':inspect(n)['State']['Running']} for n in config['restartPolicies']]}
- query="SELECT json_build_object('prepared',(SELECT count(*) FROM pg_prepared_xacts),'unfinished',(SELECT count(*) FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid() AND (xact_start IS NOT NULL OR state='idle in transaction')),'activeCollectorItems',(SELECT count(*) FROM control649.pipeline_job_item WHERE status IN ('RUNNING','COLLECTING','PUBLISHING')),'activeIndexJobs',(SELECT count(*) FROM ai.index_job WHERE status='RUNNING'));"
+ query="SELECT json_build_object('prepared',(SELECT count(*) FROM pg_prepared_xacts),'unfinished',(SELECT count(*) FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid() AND (xact_start IS NOT NULL OR state='idle in transaction')),'activeCollectorItems',(SELECT count(*) FROM control.pipeline_job_item WHERE status IN ('RUNNING','COLLECTING','PUBLISHING')),'activeIndexJobs',(SELECT count(*) FROM ai.index_job WHERE status='RUNNING'));"
  r=command(['docker','exec','trader-integrated547-db','psql','-XqAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','trader_integrated','-c',query]);assert r.returncode==0,'STOP_SQL_AUDIT_FAILED'
  data=json.loads(r.stdout);assert all(v==0 for v in data.values()),'STOP_UNFINISHED_WORK_HELD';return data
 if __name__=='__main__':
